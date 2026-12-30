@@ -1,1 +1,173 @@
 
+{
+  "name": "01-incident-triage-agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "incident-alert",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Alert Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "service-field",
+              "name": "service",
+              "value": "={{ $json.body.service || 'unknown-service' }}",
+              "type": "string"
+            },
+            {
+              "id": "severity-field",
+              "name": "severity",
+              "value": "={{ ($json.body.severity || 'warning').toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "summary-field",
+              "name": "summary",
+              "value": "={{ $json.body.summary || 'No alert summary provided' }}",
+              "type": "string"
+            },
+            {
+              "id": "env-field",
+              "name": "environment",
+              "value": "={{ $json.body.environment || 'production' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "normalize-payload",
+      "name": "Validate & Normalize Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.severity }}",
+              "value2": "critical"
+            }
+          ]
+        }
+      },
+      "id": "severity-router",
+      "name": "Is Critical?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "triage-action",
+              "name": "recommended_action",
+              "value": "Escalate immediately to on-call SRE and trigger runbook triage",
+              "type": "string"
+            },
+            {
+              "id": "channel",
+              "name": "target_channel",
+              "value": "#sre-critical-alerts",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "critical-handler",
+      "name": "Critical Triage Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "triage-action-warn",
+              "name": "recommended_action",
+              "value": "Log ticket for standard operational review during shift",
+              "type": "string"
+            },
+            {
+              "id": "channel-warn",
+              "name": "target_channel",
+              "value": "#sre-warnings",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "warning-handler",
+      "name": "Standard Triage Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 400]
+    }
+  ],
+  "connections": {
+    "Alert Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate & Normalize Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Normalize Payload": {
+      "main": [
+        [
+          {
+            "node": "Is Critical?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Critical?": {
+      "main": [
+        [
+          {
+            "node": "Critical Triage Output",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Standard Triage Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
