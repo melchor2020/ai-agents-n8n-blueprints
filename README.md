@@ -11,7 +11,7 @@
 
 ---
 
-## Arquitectura / Architecture
+## Architecture / Arquitectura
 
 ```mermaid
 flowchart LR
