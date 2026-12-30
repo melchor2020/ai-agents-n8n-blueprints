@@ -1,0 +1,154 @@
+{
+  "name": "02-rag-knowledge-assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rag-query",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "rag-webhook",
+      "name": "Query Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question-field",
+              "name": "question",
+              "value": "={{ ($json.body.question || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "source-filter",
+              "name": "collection",
+              "value": "={{ $json.body.collection || 'sre_runbooks' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sanitize-query",
+      "name": "Sanitize & Route Query",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.question }}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "check-question",
+      "name": "Has Valid Question?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rag-prompt",
+              "name": "system_prompt",
+              "value": "Answer strictly using retrieved runbooks and cite source filenames. If context is insufficient, state that explicitly.",
+              "type": "string"
+            },
+            {
+              "id": "rag-status",
+              "name": "status",
+              "value": "ready_for_vector_lookup",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "prepare-rag",
+      "name": "Prepare RAG Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "error-msg",
+              "name": "error",
+              "value": "Empty question payload. Provide a non-empty 'question' field.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "reject-empty",
+      "name": "Reject Empty Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 400]
+    }
+  ],
+  "connections": {
+    "Query Webhook": {
+      "main": [
+        [
+          {
+            "node": "Sanitize & Route Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sanitize & Route Query": {
+      "main": [
+        [
+          {
+            "node": "Has Valid Question?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Valid Question?": {
+      "main": [
+        [
+          {
+            "node": "Prepare RAG Context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Empty Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
